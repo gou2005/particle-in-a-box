@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Particle in a Box Simulator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: #0f172a;
+            color: white;
+        }
+
+        input {
+            padding: 10px;
+            margin: 10px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        .slider {
+            width: 300px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        canvas {
+            background: white;
+        }
+
+        .energy-box {
+            margin-top: 10px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Particle in a Box Simulator</h1>
+
+    <label>L (box length): </label>
+    <input type="number" id="L" value="1e-9"><br>
+
+    <label>Number of Modes: <span id="modeValue">3</span></label><br>
+    <input type="range" id="modes" class="slider" min="1" max="6" value="3" oninput="updateGraphs()"><br>
+
+    <div class="energy-box" id="energyOutput"></div>
+
+    <div class="grid">
+        <canvas id="waveChart"></canvas>
+        <canvas id="probChart"></canvas>
+    </div>
+
+    <script>
+        let waveChart, probChart;
+
+
+        function energy(n, L) {
+            const hbar = 1.054e-34;
+            const m = 9.11e-31;
+            return (n * n * Math.PI * Math.PI * hbar * hbar) / (2 * m * L * L);
+        }
+
+
+        function wavefunction(n, x, L) {
+            return Math.sqrt(2 / L) * Math.sin(n * Math.PI * x / L);
+        }
+
+        function updateGraphs() {
+            let L = parseFloat(document.getElementById("L").value);
+            let modes = parseInt(document.getElementById("modes").value);
+
+            document.getElementById("modeValue").innerText = modes;
+
+            let xVals = [];
+            for (let i = 0; i <= 200; i++) {
+                xVals.push((i / 200) * L);
+            }
+
+            let waveDatasets = [];
+            let probDatasets = [];
+
+            let energyText = "<b>Energy Levels:</b><br>";
+
+            for (let n = 1; n <= modes; n++) {
+
+                let wave = [];
+                let prob = [];
+
+                for (let i = 0; i < xVals.length; i++) {
+                    let x = xVals[i];
+                    let psi = wavefunction(n, x, L);
+
+                    wave.push(psi);
+                    prob.push(psi * psi);
+                }
+
+                waveDatasets.push({
+                    label: "n = " + n,
+                    data: wave,
+                    borderWidth: 2
+                });
+
+                probDatasets.push({
+                    label: "n = " + n,
+                    data: prob,
+                    borderWidth: 2
+                });
+
+
+                let E = energy(n, L);
+                energyText += "n = " + n + " → " + E.toExponential(3) + " J<br>";
+            }
+
+            document.getElementById("energyOutput").innerHTML = energyText;
+
+            if (waveChart) waveChart.destroy();
+            if (probChart) probChart.destroy();
+
+            waveChart = new Chart(document.getElementById("waveChart"), {
+                type: "line",
+                data: {
+                    labels: xVals,
+                    datasets: waveDatasets
+                },
+                options: {
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: "Wavefunction ψ(x)"
+                        }
+                    }
+                }
+            });
+
+            probChart = new Chart(document.getElementById("probChart"), {
+                type: "line",
+                data: {
+                    labels: xVals,
+                    datasets: probDatasets
+                },
+                options: {
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: "Probability Density |ψ|²"
+                        }
+                    }
+                }
+            });
+        }
+
+        updateGraphs();
+    </script>
+
+</body>
+
+</html>
